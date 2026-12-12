@@ -3,18 +3,21 @@ import { pendingMigrations } from "../../scripts/migration-plan.mjs";
 /** Which database backend is active. */
 export type DbSource = "neon" | "pglite";
 
-// An empty/whitespace DATABASE_URL (an easy misconfig in deploy UIs) must mean
-// "unset" — otherwise production would silently run on the PGLite fallback.
+// Neon Native Integration names the primary connection DATABASE_POSTGRES_URL,
+// while self-managed deployments commonly use DATABASE_URL. Support both, and
+// treat empty values as unset so production never silently uses the fallback.
 const rawDatabaseUrl =
-  typeof process !== "undefined" ? process.env.DATABASE_URL : undefined;
+  typeof process !== "undefined"
+    ? process.env.DATABASE_URL ?? process.env.DATABASE_POSTGRES_URL
+    : undefined;
 const databaseUrl =
   rawDatabaseUrl && rawDatabaseUrl.trim() ? rawDatabaseUrl : undefined;
 
 /**
- * Active backend: real **Neon** when `DATABASE_URL` is set (deployed / configured
- * sandbox), otherwise a local embedded **PGLite** (Postgres compiled to WASM) so
- * the app has a working database even with nothing configured — the live preview
- * included. Swap in Neon later by just setting `DATABASE_URL`; no code changes.
+ * Active backend: real **Neon** when `DATABASE_URL` or
+ * `DATABASE_POSTGRES_URL` is set (deployed / configured sandbox), otherwise a
+ * local embedded **PGLite** (Postgres compiled to WASM) so the app has a working
+ * database even with nothing configured — the live preview included.
  */
 export const dbSource: DbSource = databaseUrl ? "neon" : "pglite";
 
